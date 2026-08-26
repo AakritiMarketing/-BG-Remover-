@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Remove image backgrounds privately in your browser.">
+    <title>Cutout Studio | Background Remover</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --ink: #14231f; --muted: #6c7b75; --paper: #f6f8f2; --line: #d9e2d9; --lime: #c8ef63; --coral: #f2765d; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: var(--ink); background: var(--paper); font-family: "Space Grotesk", sans-serif; }
+        button, input { font: inherit; }
+        .page { min-height: 100vh; overflow: hidden; position: relative; }
+        .page::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .45; background-image: radial-gradient(#cbd6ca 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, black, transparent 70%); }
+        header, main, footer { position: relative; z-index: 1; max-width: 1180px; margin: auto; padding-left: 32px; padding-right: 32px; }
+        header { height: 88px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+        .brand { display: flex; gap: 11px; align-items: center; font-weight: 700; letter-spacing: -.03em; font-size: 19px; }
+        .brand-mark { width: 32px; height: 32px; border-radius: 9px 9px 9px 2px; background: var(--ink); color: var(--lime); display: grid; place-items: center; }
+        .brand-mark i { width: 17px; height: 17px; }
+        .brand-mark i::after { content: "x"; font-style: normal; }
+        .privacy { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 12px "DM Mono", monospace; text-transform: uppercase; letter-spacing: .03em; }
+        .privacy i { color: #4e9c65; width: 15px; }
+        .hero { padding-top: 70px; text-align: center; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #668044; font: 12px "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+        .eyebrow::before { content: ""; width: 28px; height: 1px; background: #8eb252; }
+        h1 { max-width: 700px; margin: 17px auto 14px; font-size: clamp(42px, 6vw, 76px); line-height: .98; letter-spacing: -.07em; }
+        h1 em { color: #6a9945; font-style: normal; }
+        .intro { max-width: 500px; margin: 0 auto; color: var(--muted); line-height: 1.6; font-size: 16px; }
+        .workspace { margin-top: 46px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr); gap: 18px; align-items: stretch; }
+        .drop-zone { min-height: 332px; border: 1.5px dashed #a8bca9; background: rgba(255,255,255,.68); display: flex; align-items: center; justify-content: center; padding: 32px; cursor: pointer; transition: .2s ease; }
+        .drop-zone:hover, .drop-zone.dragging { border-color: #719b43; background: #f1f8df; transform: translateY(-2px); }
+        .drop-content { display: flex; flex-direction: column; align-items: center; }
+        .upload-icon { width: 61px; height: 61px; display: grid; place-items: center; color: #5b873c; background: var(--lime); border-radius: 50%; margin-bottom: 19px; }
+        .upload-icon i { width: 27px; height: 27px; }
+        .upload-icon i::after { content: "^"; font-style: normal; font-weight: 700; }
+        .drop-zone h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.04em; }
+        .drop-zone p { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+        .primary { border: 0; color: white; background: var(--ink); padding: 13px 22px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 9px; transition: background .2s, transform .2s; }
+        .primary:hover { background: #315246; transform: translateY(-1px); }
+        .primary i { width: 17px; }
+        .hint { color: #94a19a !important; font: 11px "DM Mono", monospace; margin-top: 15px !important; }
+        #imageInput { display: none; }
+        .side-panel { background: var(--ink); color: white; padding: 27px; display: flex; flex-direction: column; justify-content: space-between; min-height: 332px; }
+        .side-panel h3 { margin: 0 0 27px; color: var(--lime); font-size: 14px; font-weight: 500; }
+        .steps { display: grid; gap: 25px; }
+        .step { display: flex; gap: 13px; }
+        .step-number { color: var(--lime); font: 12px "DM Mono", monospace; border: 1px solid #4a5f55; width: 24px; height: 24px; display: grid; place-items: center; flex: 0 0 auto; }
+        .step strong { display: block; font-size: 14px; margin-bottom: 4px; }
+        .step span { color: #aabbb2; font-size: 12px; line-height: 1.4; }
+        .side-note { border-top: 1px solid #3b5047; padding-top: 18px; color: #aabbb2; font-size: 12px; line-height: 1.5; display: flex; gap: 8px; }
+        .side-note i { color: var(--coral); width: 15px; flex: 0 0 auto; }
+        .side-note i::after { content: "#"; font-style: normal; }
+        .status { display: none; margin: 18px auto 0; max-width: 1180px; padding: 15px 18px; border: 1px solid var(--line); background: rgba(255,255,255,.78); align-items: center; gap: 12px; }
+        .status.visible { display: flex; }
+        .status.error { border-color: #efb6aa; color: #a84635; }
+        .spinner { width: 17px; height: 17px; border: 2px solid #d4dfd2; border-top-color: #669944; border-radius: 50%; animation: spin .8s linear infinite; flex: 0 0 auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .status-copy { font-size: 13px; }
+        .result { display: none; margin-top: 44px; }
+        .result.visible { display: block; animation: rise .45s ease both; }
+        @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        .result-head { display: flex; align-items: end; justify-content: space-between; margin-bottom: 14px; }
+        .result-head h2 { margin: 0; font-size: 24px; letter-spacing: -.05em; }
+        .result-head span { color: var(--muted); font: 11px "DM Mono", monospace; text-transform: uppercase; }
+        .preview { min-height: 290px; display: grid; place-items: center; padding: 25px; border: 1px solid var(--line); background-color: #e5ebe4; background-image: linear-gradient(45deg, #d4ddd3 25%, transparent 25%), linear-gradient(-45deg, #d4ddd3 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d4ddd3 75%), linear-gradient(-45deg, transparent 75%, #d4ddd3 75%); background-size: 28px 28px; background-position: 0 0, 0 14px, 14px -14px, -14px 0px; }
+        .preview img { max-width: 100%; max-height: 480px; object-fit: contain; display: block; }
+        .result-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 15px; }
+        .file-name { color: var(--muted); font: 12px "DM Mono", monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .download { background: #6a9945; text-decoration: none; }
+        .download:hover { background: #517e35; }
+        .preview-wrap { position: relative; }
+        .preview-overlay { position: absolute; inset: 0; display: none; place-items: center; background: rgba(20,35,31,.72); color: white; }
+        .preview-overlay.visible { display: grid; }
+        .processing-card { width: min(320px, 80%); text-align: center; }
+        .processing-card strong { display: block; margin-bottom: 12px; font-size: 15px; }
+        .progress-track { height: 5px; background: rgba(255,255,255,.25); overflow: hidden; }
+        .progress-bar { width: 3%; height: 100%; background: var(--lime); transition: width .2s ease; }
+        .progress-label { display: block; margin-top: 10px; color: #d6e5dc; font: 11px "DM Mono", monospace; }
+        .control-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+        .quality-control { display: flex; align-items: center; gap: 10px; color: var(--muted); font: 11px "DM Mono", monospace; text-transform: uppercase; }
+        .quality-control select { border: 1px solid #bdcdbd; background: white; color: var(--ink); padding: 9px 28px 9px 10px; font: 12px "Space Grotesk", sans-serif; cursor: pointer; }
+        .quality-control option:last-child { font-weight: 700; }
+        .secondary { background: transparent; border: 1px solid #bdcdbd; color: var(--ink); }
+        .secondary:hover { background: white; }
+        footer { padding-top: 70px; padding-bottom: 30px; color: #96a39a; font-size: 11px; display: flex; justify-content: space-between; font-family: "DM Mono", monospace; }
+        @media (max-width: 720px) { header, main, footer { padding-left: 20px; padding-right: 20px; } header { height: 70px; } .privacy { font-size: 0; } .privacy i { width: 18px; height: 18px; } .hero { padding-top: 48px; } h1 { font-size: 49px; } .workspace { grid-template-columns: 1fr; margin-top: 34px; } .drop-zone, .side-panel { min-height: 300px; } .result-actions { align-items: flex-start; gap: 12px; flex-direction: column; } footer { padding-top: 45px; } }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header>
+            <div class="brand"><span class="brand-mark"><i data-lucide="scissors"></i></span>cutout.studio</div>
+            <div class="privacy"><i data-lucide="shield-check"></i> private by design</div>
+        </header>
+        <main>
+            <section class="hero">
+                <div class="eyebrow">Instant image editing</div>
+                <h1>Make the subject<br><em>stand out.</em></h1>
+                <p class="intro">Remove any background in seconds. Your image stays in your browser, so your work remains yours.</p>
+                <div class="workspace">
+                    <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Upload an image">
+                        <div class="drop-content"><div class="upload-icon"><i data-lucide="upload-cloud"></i></div><h2>Drop an image here</h2><p>or browse from your device</p><button class="primary" id="browseBtn" type="button"><i data-lucide="folder-open"></i> Choose image</button><p class="hint">JPG, PNG OR WEBP / UP TO 10 MB</p></div>
+                    </div>
+                    <aside class="side-panel"><div><h3>HOW IT WORKS</h3><div class="steps"><div class="step"><div class="step-number">01</div><div><strong>Upload</strong><span>Choose a photo with a clear subject.</span></div></div><div class="step"><div class="step-number">02</div><div><strong>Let the AI work</strong><span>Clean edges are detected automatically.</span></div></div><div class="step"><div class="step-number">03</div><div><strong>Take it anywhere</strong><span>Download a transparent PNG, ready to use.</span></div></div></div></div><div class="side-note"><i data-lucide="lock-keyhole"></i><span>Processing happens locally. No uploads, no accounts, no clutter.</span></div></aside>
+                </div>
+                <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/*">
+                <div class="status" id="statusContainer" role="status" aria-live="polite"><div class="spinner"></div><div class="status-copy" id="status">Preparing your private workspace...</div></div>
+                <section class="result" id="resultContainer" aria-live="polite">
+                    <div class="result-head"><h2 id="resultTitle">Your image</h2><span id="resultType">Ready to remove</span></div>
+                    <div class="preview-wrap"><div class="preview"><img id="outputImage" alt="Uploaded image preview"></div><div class="preview-overlay" id="previewOverlay"><div class="processing-card"><strong id="progressText">Removing background...</strong><div class="progress-track"><div class="progress-bar" id="progressBar"></div></div><span class="progress-label" id="progressLabel">Starting</span></div></div></div>
+                    <div class="control-row"><label class="quality-control" for="qualitySelect">Export size <select id="qualitySelect"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">Premium upscale 4K</option></select></label><button class="primary" id="removeBtn" type="button">Remove background</button><a class="primary download" id="downloadBtn" download="background-removed.png" hidden>Download PNG</a></div>
+                    <div class="result-actions"><span class="file-name" id="fileName">background-removed.png</span><button class="primary secondary" id="newImageBtn" type="button">Choose another</button></div>
+                </section>
+            </section>
+        </main>
+        <footer><span>CUTOUT STUDIO / 2026</span><span>BUILT FOR QUICK CREATIVE WORK</span></footer>
+    </div>
+    <script type="module">
+        let removeBackgroundPromise;
+        const imageInput = document.getElementById('imageInput');
+        const dropZone = document.getElementById('dropZone');
+        const browseBtn = document.getElementById('browseBtn');
+        const statusContainer = document.getElementById('statusContainer');
+        const statusEl = document.getElementById('status');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultType = document.getElementById('resultType');
+        const outputImage = document.getElementById('outputImage');
+        const previewOverlay = document.getElementById('previewOverlay');
+        const progressText = document.getElementById('progressText');
+        const progressBar = document.getElementById('progressBar');
+        const progressLabel = document.getElementById('progressLabel');
+        const removeBtn = document.getElementById('removeBtn');
+        const qualitySelect = document.getElementById('qualitySelect');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const newImageBtn = document.getElementById('newImageBtn');
+        const fileName = document.getElementById('fileName');
+        const PROCESSING_MAX_SIZE = 1280;
+        let outputUrl = null;
+        let selectedFile = null;
+        let sourceUrl = null;
+        const loadRemover = () => removeBackgroundPromise ||= import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm").then((module) => {
+            const remover = module.default || module.removeBackground;
+            if (typeof remover !== 'function') throw new Error('The background removal model could not be loaded. Please refresh and try again.');
+            if (typeof module.preload === 'function') module.preload({ model: 'isnet_quint8' }).catch(() => {});
+            return remover;
+        });
+        browseBtn.addEventListener('click', (event) => { event.stopPropagation(); imageInput.click(); });
+        dropZone.addEventListener('click', () => imageInput.click());
+        dropZone.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') imageInput.click(); });
+        ['dragenter', 'dragover'].forEach((eventName) => dropZone.addEventListener(eventName, (event) => { event.preventDefault(); dropZone.classList.add('dragging'); }));
+        ['dragleave', 'drop'].forEach((eventName) => dropZone.addEventListener(eventName, (event) => { event.preventDefault(); dropZone.classList.remove('dragging'); }));
+        dropZone.addEventListener('drop', (event) => { const file = event.dataTransfer.files[0]; if (file) selectImage(file); });
+        imageInput.addEventListener('change', (event) => { if (event.target.files[0]) selectImage(event.target.files[0]); });
+        removeBtn.addEventListener('click', () => { if (selectedFile) processImage(selectedFile); });
+        newImageBtn.addEventListener('click', () => imageInput.click());
+        qualitySelect.addEventListener('change', () => { if (outputUrl) updateDownload(outputUrl); });
+        if (window.requestIdleCallback) window.requestIdleCallback(() => loadRemover().catch(() => {}), { timeout: 2000 });
+        else window.setTimeout(() => loadRemover().catch(() => {}), 1200);
+
+        function selectImage(file) {
+            if (!file.type.startsWith('image/')) return showError('Please choose a valid image file.');
+            if (file.size > 10 * 1024 * 1024) return showError('That image is over the 10 MB limit.');
+            selectedFile = file;
+            if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+            sourceUrl = URL.createObjectURL(file);
+            outputImage.src = sourceUrl;
+            outputImage.alt = `Preview of ${file.name}`;
+            resultTitle.textContent = 'Ready to cut out';
+            resultType.textContent = 'Original preview';
+            fileName.textContent = file.name.replace(/\.[^/.]+$/, '') + '-cutout.png';
+            resultContainer.classList.add('visible');
+            statusContainer.classList.remove('visible');
+            previewOverlay.classList.remove('visible');
+            downloadBtn.hidden = true;
+            removeBtn.hidden = false;
+            removeBtn.disabled = false;
+            dropZone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        async function processImage(file) {
+            removeBtn.disabled = true;
+            previewOverlay.classList.add('visible');
+            progressText.textContent = 'Removing background...';
+            progressBar.style.width = '3%';
+            progressLabel.textContent = 'Starting';
+            resultTitle.textContent = 'Working on your cutout';
+            resultType.textContent = 'Live processing';
+            try {
+                statusContainer.classList.remove('visible', 'error');
+                const removeBackground = await loadRemover();
+                progressLabel.textContent = 'Optimizing image for faster processing';
+                const processingBlob = await createProcessingBlob(file);
+                const blob = await removeBackground(processingBlob, { model: 'isnet_quint8', output: { format: 'image/png', quality: 0.85 }, progress: (key, current, total) => { const percent = total ? Math.max(3, Math.round((current / total) * 100)) : 3; progressBar.style.width = `${percent}%`; progressLabel.textContent = `${key} ${percent}%`; } });
+                if (outputUrl) URL.revokeObjectURL(outputUrl);
+                outputUrl = URL.createObjectURL(blob);
+                outputImage.src = outputUrl;
+                outputImage.alt = `Background removed from ${file.name}`;
+                resultTitle.textContent = 'Your cutout';
+                resultType.textContent = 'Transparent PNG';
+                previewOverlay.classList.remove('visible');
+                removeBtn.hidden = true;
+                downloadBtn.hidden = false;
+                updateDownload(outputUrl);
+            } catch (error) { previewOverlay.classList.remove('visible'); removeBtn.disabled = false; showError(error.message || 'Something went wrong while processing the image.'); }
+        }
+        async function createProcessingBlob(file) {
+            const image = new Image();
+            image.src = URL.createObjectURL(file);
+            await image.decode();
+            URL.revokeObjectURL(image.src);
+            const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
+            const scale = Math.min(1, PROCESSING_MAX_SIZE / longestSide);
+            if (scale === 1) return file;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            const context = canvas.getContext('2d');
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        }
+        async function updateDownload(url) {
+            const targetHeight = Number(qualitySelect.value);
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            const scale = Math.min(1, targetHeight / image.naturalHeight) || 1;
+            const canvas = document.createElement('canvas');
+            canvas.height = Math.round(image.naturalHeight * scale);
+            canvas.width = Math.round(image.naturalWidth * scale);
+            if (targetHeight === 2160) { canvas.height = 2160; canvas.width = Math.round(image.naturalWidth * (2160 / image.naturalHeight)); }
+            const context = canvas.getContext('2d');
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = targetHeight === 2160 ? 'high' : 'medium';
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((blob) => { if (!blob) return; if (downloadBtn.dataset.exportUrl) URL.revokeObjectURL(downloadBtn.dataset.exportUrl); const exportUrl = URL.createObjectURL(blob); downloadBtn.dataset.exportUrl = exportUrl; downloadBtn.href = exportUrl; downloadBtn.download = fileName.textContent.replace('-cutout.png', `-${targetHeight}p.png`); }, 'image/png');
+        }
+        function showError(message) { statusContainer.classList.add('visible', 'error'); statusEl.textContent = message; }
+    </script>
+</body>
+</html>
